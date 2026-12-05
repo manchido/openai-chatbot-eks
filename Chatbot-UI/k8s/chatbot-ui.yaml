@@ -18,7 +18,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: chatbot
-        image: chidoziemelvin/chatbot-ui:1.0.0
+        image: chidoziemelvin/chatbot-ui:13
         imagePullPolicy: IfNotPresent
         env:
         - name: ALLOW_SERVER_OPENAI_API_KEY
