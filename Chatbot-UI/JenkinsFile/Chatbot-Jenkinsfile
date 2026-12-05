@@ -84,12 +84,19 @@ pipeline{
                 sh 'docker run -d --name chatbot -p 3000:3000 -e ALLOW_SERVER_OPENAI_API_KEY=false ${DOCKER_IMAGE}:${IMAGE_TAG}'
             }
         }
+        stage('Configure kubeconfig'){
+            steps{
+                withAWS(credentials: 'aws-key', region: 'us-east-2'){
+                    sh 'aws eks update-kubeconfig --region us-east-2 --name project-28-chatbot-demo'
+                }
+            }
+        }
         stage('Deploy to kubernetes'){
             steps{
                 dir('Chatbot-UI') {
                     withAWS(credentials: 'aws-key', region: 'us-east-2'){
                     script{
-                        withKubeConfig(caCertificate: '', clusterName: '', contextName: '', credentialsId: 'k8s', namespace: '', restrictKubeConfigAccess: false, serverUrl: '') {
+                        script {
                            sh 'sed -i "s|image: .*|image: ${DOCKER_IMAGE}:${IMAGE_TAG}|" k8s/chatbot-ui.yaml'
                            sh 'kubectl apply -f k8s/chatbot-ui.yaml'
                       }
