@@ -17,41 +17,51 @@ pipeline{
         }
         stage('Install Dependencies') {
             steps {
-                sh "npm ci"
+                dir('Chatbot-UI') {
+                    sh "npm ci"
+                }
             }
         }
         stage("Sonarqube Analysis "){
             steps{
-                withSonarQubeEnv('sonar-server') {
-                    sh ''' $SCANNER_HOME/bin/sonar-scanner -Dsonar.projectName=Chatbot \
-                    -Dsonar.projectKey=Chatbot '''
+                dir('Chatbot-UI') {
+                    withSonarQubeEnv('sonar-server') {
+                        sh ''' $SCANNER_HOME/bin/sonar-scanner -Dsonar.projectName=Chatbot \
+                        -Dsonar.projectKey=Chatbot '''
+                    }
                 }
             }
         }
         stage("quality gate"){
            steps {
                 script {
-                    waitForQualityGate abortPipeline: false, credentialsId: 'Sonar-token' 
+                    waitForQualityGate abortPipeline: false, credentialsId: 'Sonar-token'
                 }
-            } 
+            }
         }
         stage('OWASP FS SCAN') {
             steps {
-                dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
-                dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
+                dir('Chatbot-UI') {
+                    dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
+                    dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
+                }
             }
         }
         stage('TRIVY FS SCAN') {
             steps {
-                sh "trivy fs . > trivyfs.json"
+                dir('Chatbot-UI') {
+                    sh "trivy fs . > trivyfs.json"
+                }
             }
         }
         stage("Docker Build & Push"){
             steps{
-                script{
-                   withDockerRegistry(credentialsId: 'docker', toolName: 'docker'){   
-                       sh "docker build -t ${DOCKER_IMAGE}:${IMAGE_TAG} ."
-                       sh "docker push ${DOCKER_IMAGE}:${IMAGE_TAG}"
+                dir('Chatbot-UI') {
+                    script{
+                       withDockerRegistry(credentialsId: 'docker', toolName: 'docker'){
+                           sh "docker build -t ${DOCKER_IMAGE}:${IMAGE_TAG} ."
+                           sh "docker push ${DOCKER_IMAGE}:${IMAGE_TAG}"
+                        }
                     }
                 }
             }
@@ -74,15 +84,17 @@ pipeline{
         }
         stage('Deploy to kubernetes'){
             steps{
-                withAWS(credentials: 'aws-key', region: 'us-east-2'){
-                script{
-                    withKubeConfig(caCertificate: '', clusterName: '', contextName: '', credentialsId: 'k8s', namespace: '', restrictKubeConfigAccess: false, serverUrl: '') {
-                       sh 'sed -i "s|image: .*|image: ${DOCKER_IMAGE}:${IMAGE_TAG}|" k8s/chatbot-ui.yaml'
-                       sh 'kubectl apply -f k8s/chatbot-ui.yaml'
-                  }
+                dir('Chatbot-UI') {
+                    withAWS(credentials: 'aws-key', region: 'us-east-2'){
+                    script{
+                        withKubeConfig(caCertificate: '', clusterName: '', contextName: '', credentialsId: 'k8s', namespace: '', restrictKubeConfigAccess: false, serverUrl: '') {
+                           sh 'sed -i "s|image: .*|image: ${DOCKER_IMAGE}:${IMAGE_TAG}|" k8s/chatbot-ui.yaml'
+                           sh 'kubectl apply -f k8s/chatbot-ui.yaml'
+                      }
+                    }
+                }
                 }
             }
         }
-        }
     }
-    }
+}
