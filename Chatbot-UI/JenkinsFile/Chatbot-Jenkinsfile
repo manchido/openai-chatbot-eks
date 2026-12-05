@@ -43,7 +43,7 @@ pipeline{
             steps {
                 dir('Chatbot-UI') {
                     withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_KEY')]) {
-                        dependencyCheck additionalArguments: "--scan ./ --nvdApiKey ${NVD_KEY} --nvdApiDelay 6000 --disableYarnAudit --disableNodeAudit", odcInstallation: 'DP-Check'
+                        dependencyCheck additionalArguments: "--scan ./ --nvdApiKey ${NVD_KEY} --nvdApiDelay 600--disableYarnAudit --disableNodeAudit", odcInstallation: 'DP-Check'
                     }
                     dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
                 }
