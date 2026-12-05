@@ -42,7 +42,9 @@ pipeline{
         stage('OWASP FS SCAN') {
             steps {
                 dir('Chatbot-UI') {
-                    dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', odcInstallation: 'DP-Check'
+                    withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_KEY')]) {
+                        dependencyCheck additionalArguments: "--scan ./ --nvdApiKey ${NVD_KEY} --disableYarnAudit --disableNodeAudit", odcInstallation: 'DP-Check'
+                    }
                     dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
                 }
             }
