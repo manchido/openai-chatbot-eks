@@ -6,13 +6,13 @@ pipeline{
     }
     environment {
         SCANNER_HOME=tool 'sonar-scanner'
-        DOCKER_IMAGE='notharshhaa/chatbot-ui'
+        DOCKER_IMAGE='chidoziemelvin/chatbot-ui'
         IMAGE_TAG="${BUILD_NUMBER}"
     }
     stages {
         stage('Checkout from Git'){
             steps{
-                git branch: 'master', url: 'https://github.com/devcloudninjas/DevOps-Projects/DevOps-Project-28/Chatbot-UI.git'
+                checkout scm
             }
         }
         stage('Install Dependencies') {
@@ -74,7 +74,7 @@ pipeline{
         }
         stage('Deploy to kubernetes'){
             steps{
-                withAWS(credentials: 'aws-key', region: 'us-east-1'){
+                withAWS(credentials: 'aws-key', region: 'us-east-2'){
                 script{
                     withKubeConfig(caCertificate: '', clusterName: '', contextName: '', credentialsId: 'k8s', namespace: '', restrictKubeConfigAccess: false, serverUrl: '') {
                        sh 'sed -i "s|image: .*|image: ${DOCKER_IMAGE}:${IMAGE_TAG}|" k8s/chatbot-ui.yaml'
